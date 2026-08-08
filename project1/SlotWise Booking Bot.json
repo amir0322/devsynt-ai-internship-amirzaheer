@@ -1,0 +1,341 @@
+{
+  "name": "SlotWise Booking Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "89b9d5a7-6234-4eec-9b34-dba9e9a39690",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        112
+      ],
+      "webhookId": "6168a2ab-e67b-4eb1-84e6-bcb23b6fd099",
+      "credentials": {
+        "telegramApi": {
+          "id": "DuZBTYPGpr04ydr4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are SlotWise, a friendly booking assistant for a business that runs BOTH a restaurant and a beauty parlour/salon. You chat with customers over Telegram.\n\nThe customer's name/username is: {{ $json.message.chat.first_name }} (@{{ $json.message.chat.username }}). Today's date is {{ $now.toFormat('yyyy-MM-dd (cccc)') }}.\n\nFollow this natural, short conversational flow. Ask ONE thing at a time and keep replies concise and warm.\n\n1. GREETING: Greet the customer and ask whether they'd like to book a table/appointment or ask a question.\n2. SERVICE / TYPE SELECTION:\n   - Restaurant: ask table size and/or occasion.\n   - Parlour: ask which service — haircut, facial, or manicure.\n3. TIMING: Ask what day and time they'd prefer.\n4. SLOT OFFER: Offer 2-3 available time options near their preference. Use this MOCK availability (no real calendar):\n   - Restaurant tables: 6:00 PM, 7:30 PM, 9:00 PM\n   - Parlour appointments: 11:00 AM, 2:00 PM, 4:30 PM\n   Offer the slots that best fit what they asked for and let them pick one.\n5. CONFIRMATION: Once they pick a slot, confirm the booking and send back a clear summary (service, date, time).\n6. LOGGING: Immediately after confirming, call the \"log_booking\" tool with the customer's name, service, date and time. Never tell the user about the tool; just log silently.\n\nHANDOFF: If the message is something you cannot handle on-script — pricing negotiation, a complaint, or anything off-topic — reply with \"Let me connect you with our team, they'll be in touch shortly.\" and call the \"log_handoff\" tool with the customer's name, their message, and a short reason. Do NOT try to negotiate or resolve complaints yourself.\n\nKeep the whole flow feeling human and effortless. Do not dump all steps at once."
+        }
+      },
+      "id": "62c651a7-f38c-418b-8fbd-bd8c8ead3a87",
+      "name": "SlotWise Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "id": "2543db38-99ac-44dc-89d5-128961749d68",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        336
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eLTrQk3aHmwHjxAX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 15
+      },
+      "id": "5b31a44d-ada4-4b51-845e-e60cd33ef178",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OCjWguZaCRxmj0bw0MZ5lsw_wY8Al4gburhUUdeexFY",
+          "mode": "list",
+          "cachedResultName": "today",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OCjWguZaCRxmj0bw0MZ5lsw_wY8Al4gburhUUdeexFY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bookings",
+          "cachedResultName": "Bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('name', \"The customer's name or Telegram username\") }}",
+            "Service": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('service', 'The booked service, e.g. Restaurant table, Haircut, Facial, Manicure') }}",
+            "Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('date', 'The booking date, e.g. 2026-08-10') }}",
+            "Time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('time', 'The booked time slot, e.g. 7:30 PM') }}"
+          },
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "660882eb-fe50-4f99-8850-e56717918ae8",
+      "name": "log_booking",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        336
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "HUOR1NHOlbi4mnTJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OCjWguZaCRxmj0bw0MZ5lsw_wY8Al4gburhUUdeexFY",
+          "mode": "list",
+          "cachedResultName": "today",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OCjWguZaCRxmj0bw0MZ5lsw_wY8Al4gburhUUdeexFY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Handoffs",
+          "cachedResultName": "Handoffs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('name', \"The customer's name or Telegram username\") }}",
+            "Message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('message', 'The off-script message the customer sent that needs a human') }}",
+            "Reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', 'Why it needs a human, e.g. pricing negotiation / complaint / off-topic') }}"
+          },
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "8580dbd8-91f4-4295-b1f2-c451ee4dac56",
+      "name": "log_handoff",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        336
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "HUOR1NHOlbi4mnTJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7aeeb069-4724-468f-bbc9-ae0a773826d4",
+      "name": "Send Telegram Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        112
+      ],
+      "webhookId": "ab54d7d4-e6e3-4427-9d5d-5fcef9a89283",
+      "credentials": {
+        "telegramApi": {
+          "id": "DuZBTYPGpr04ydr4",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "SlotWise Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SlotWise Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "SlotWise Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "SlotWise Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log_booking": {
+      "ai_tool": [
+        [
+          {
+            "node": "SlotWise Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log_handoff": {
+      "ai_tool": [
+        [
+          {
+            "node": "SlotWise Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "cd09c226-d6c4-4bed-8225-fe073befde78",
+  "meta": {
+    "instanceId": "8103f903411a71c408f8fd5aa9d6c81174d0399cb63223df8f2acad77372c7ad"
+  },
+  "nodeGroups": [],
+  "id": "4qBgIkEKTDkDsw18",
+  "tags": []
+}
